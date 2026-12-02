@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>공학용 계산기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e3e7ec;--panel:#d3d9e1;--lcd:#c9d6c4;--lcd-ink:#1f2a22;--lcd-dim:#5d6e61;--ink:#1c2430;
+  --num:#fbfcfd;--num-ink:#1c2430;--fn:#aebbd0;--fn-ink:#1c2430;--sh:#bcc6d6;--op:#3d4a6b;--op-ink:#fff;--eq:#e4572e;--edge:rgba(20,30,50,.28);--err:#b3261e;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;--sans:'Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14181f;--panel:#1d232d;--lcd:#27362f;--lcd-ink:#d3ecd8;--lcd-dim:#86a28f;--ink:#e6eaf0;
+    --num:#3a4352;--num-ink:#f1f4f8;--fn:#2c3646;--fn-ink:#d5dcea;--sh:#242d3b;--op:#5a6da0;--op-ink:#fff;--eq:#e4572e;--edge:rgba(0,0,0,.55);--err:#ff8a80;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14181f;--panel:#1d232d;--lcd:#27362f;--lcd-ink:#d3ecd8;--lcd-dim:#86a28f;--ink:#e6eaf0;
+  --num:#3a4352;--num-ink:#f1f4f8;--fn:#2c3646;--fn-ink:#d5dcea;--sh:#242d3b;--op:#5a6da0;--op-ink:#fff;--eq:#e4572e;--edge:rgba(0,0,0,.55);--err:#ff8a80;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100vh}
+.app{max-width:860px;margin:0 auto;padding:16px;display:grid;gap:12px;
+  grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"lcd lcd" "fn num" "his num";grid-template-rows:auto auto 1fr}
+.lcd{grid-area:lcd;background:var(--lcd);color:var(--lcd-ink);border-radius:14px;padding:12px 16px 14px;box-shadow:inset 0 2px 6px var(--edge)}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lcd-dim)}
+.bar .title{margin-right:auto;font-weight:500}
+.bar button{font:inherit;font-family:var(--mono);font-size:12px;color:var(--lcd-ink);background:transparent;border:1px solid var(--lcd-dim);border-radius:6px;padding:3px 8px;cursor:pointer}
+.bar .ind{font-family:var(--mono);font-size:12px;min-width:2.2em}
+#expr{width:100%;margin-top:8px;background:transparent;border:0;outline:0;color:var(--lcd-ink);font:500 26px/1.3 var(--mono);text-align:right;caret-color:var(--lcd-ink)}
+#expr::placeholder{color:var(--lcd-dim)}
+#res{min-height:46px;text-align:right;font:400 22px/46px var(--mono);color:var(--lcd-dim);overflow-x:auto;white-space:nowrap}
+#res.final{font-weight:600;font-size:36px;color:var(--lcd-ink)}
+#res.err{font:500 15px/46px var(--sans);color:var(--err)}
+.pad{display:grid;gap:7px}
+.fn-pad{grid-area:fn;grid-template-columns:repeat(5,1fr)}
+.num-pad{grid-area:num;grid-template-columns:repeat(4,1fr);align-content:start}
+.k{font:500 16px/1 var(--sans);height:48px;border:0;border-radius:10px;cursor:pointer;color:var(--fn-ink);background:var(--fn);box-shadow:0 3px 0 var(--edge);transition:transform .05s,box-shadow .05s;padding:0 2px}
+.k:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.k:focus-visible,.bar button:focus-visible,.his button:focus-visible{outline:2px solid var(--op);outline-offset:2px}
+.k.sh{background:var(--sh);font-size:13px}
+.k.sh.on{background:var(--op);color:var(--op-ink)}
+.k.n{background:var(--num);color:var(--num-ink);font:500 20px/1 var(--mono)}
+.k.o{background:var(--op);color:var(--op-ink);font-size:20px}
+.k.eq{background:var(--eq);color:#fff;font-size:24px;grid-column:span 4}
+.k.ac{background:#c9453a;color:#fff}
+.his{grid-area:his;background:var(--panel);border-radius:12px;padding:10px 12px;min-height:150px;max-height:280px;overflow:auto}
+.his header{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:500;margin-bottom:6px}
+.his header button{font:inherit;font-size:12px;color:var(--ink);background:none;border:0;text-decoration:underline;cursor:pointer;opacity:.75}
+.his ul{list-style:none;margin:0;padding:0}
+.his li{display:flex;flex-direction:column;align-items:flex-end;padding:6px 0;border-top:1px solid var(--edge)}
+.his li:first-child{border-top:0}
+.his li button{font:400 13px var(--mono);color:var(--ink);background:none;border:0;cursor:pointer;padding:1px 0;max-width:100%;overflow-wrap:anywhere;text-align:right}
+.his li .hr{font-size:16px;font-weight:600}
+.his li button:hover{text-decoration:underline}
+.his .empty{font-size:13px;opacity:.65;border:0}
+@media (max-width:720px){
+  .app{grid-template-columns:1fr;grid-template-areas:"lcd" "fn" "num" "his";grid-template-rows:auto;padding:10px}
+  .k{height:44px}
+  #expr{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){.k{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="lcd" aria-label="디스플레이">
+    <div class="bar">
+      <span class="title">공학용 계산기</span>
+      <span class="ind" id="mind" aria-label="메모리 사용 중"></span>
+      <button id="mode" title="각도 단위 바꾸기">DEG</button>
+      <button id="theme" title="테마 바꾸기" aria-label="테마 바꾸기">◐</button>
+    </div>
+    <input id="expr" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0" aria-label="수식">
+    <div id="res" aria-live="polite">0</div>
+  </section>
+
+  <div class="pad fn-pad" id="fn"></div>
+
+  <div class="pad num-pad">
+    <button class="k ac" data-i="@ac">AC</button>
+    <button class="k o" data-i="@bk" aria-label="지우기">⌫</button>
+    <button class="k o" data-i="(">(</button>
+    <button class="k o" data-i=")">)</button>
+    <button class="k n" data-i="7">7</button><button class="k n" data-i="8">8</button><button class="k n" data-i="9">9</button><button class="k o" data-i="÷">÷</button>
+    <button class="k n" data-i="4">4</button><button class="k n" data-i="5">5</button><button class="k n" data-i="6">6</button><button class="k o" data-i="×">×</button>
+    <button class="k n" data-i="1">1</button><button class="k n" data-i="2">2</button><button class="k n" data-i="3">3</button><button class="k o" data-i="−">−</button>
+    <button class="k n" data-i="0">0</button><button class="k n" data-i=".">.</button><button class="k o" data-i="%">%</button><button class="k o" data-i="+">+</button>
+    <button class="k eq" data-i="@eq">=</button>
+  </div>
+
+  <aside class="his" aria-label="계산 기록">
+    <header><span>기록</span><button id="hclear">모두 지우기</button></header>
+    <ul id="hl"></ul>
+  </aside>
+</main>
+
+<script>
+(function(){
+  var inp=document.getElementById('expr'),res=document.getElementById('res'),fnEl=document.getElementById('fn'),hl=document.getElementById('hl');
+  var mode='DEG',second=false,mem=0,ans=0,done=false,hist=[];
+
+  /* ---------- 키 정의: [라벨, 2nd 라벨, 입력, 2nd 입력, 클래스] ---------- */
+  var K=[
+    ['2nd','','@2nd','','sh'],['MC','','@mc','','sh'],['MR','','@mr','','sh'],['M+','','@mp','','sh'],['M−','','@mm','','sh'],
+    ['sin','sin⁻¹','sin(','asin('],['cos','cos⁻¹','cos(','acos('],['tan','tan⁻¹','tan(','atan('],['π','','π'],['e','','e'],
+    ['ln','eˣ','ln(','e^('],['log','10ˣ','log(','10^('],['√','∛','√(','∛('],['x²','x³','^2','^3'],['xʸ','','^'],
+    ['n!','sinh','!','sinh('],['1/x','cosh','1/(','cosh('],['|x|','tanh','abs(','tanh('],['EXP','','×10^'],['Ans','','Ans']
+  ];
+  function renderK(){
+    fnEl.innerHTML=K.map(function(k){
+      var s=second&&k[1], c=k[4]||'';
+      return '<button class="k '+c+(k[2]==='@2nd'&&second?' on':'')+'" data-i="'+(s?k[3]:k[2])+'">'+(s?k[1]:k[0])+'</button>';
+    }).join('');
+  }
+
+  /* ---------- 수학 ---------- */
+  function toR(x){return mode==='DEG'?x*Math.PI/180:mode==='GRAD'?x*Math.PI/200:x}
+  function fromR(x){return mode==='DEG'?x*180/Math.PI:mode==='GRAD'?x*200/Math.PI:x}
+  function gamma(z){
+    if(z<.5)return Math.PI/(Math.sin(Math.PI*z)*gamma(1-z));
+    z-=1;var g=7,c=[.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    var a=c[0],t=z+g+.5;for(var i=1;i<9;i++)a+=c[i]/(z+i);
+    return Math.sqrt(2*Math.PI)*Math.pow(t,z+.5)*Math.exp(-t)*a;
+  }
+  function fact(n){
+    if(Number.isInteger(n)){
+      if(n<0)throw new Error('음수의 팩토리얼은 정의되지 않아요');
+      if(n>170)return Infinity;
+      var r=1;for(var i=2;i<=n;i++)r*=i;return r;
+    }
+    return gamma(n+1);
+  }
+  var F={
+    sin:function(x){return Math.sin(toR(x))},cos:function(x){return Math.cos(toR(x))},
+    tan:function(x){if(mode==='DEG'&&Math.abs(x%180)===90)return NaN;return Math.tan(toR(x))},
+    asin:function(x){return fromR(Math.asin(x))},acos:function(x){return fromR(Math.acos(x))},atan:function(x){return fromR(Math.atan(x))},
+    sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,ln:Math.log,log:Math.log10,exp:Math.exp,
+    sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs
+  };
+  var C={pi:function(){return Math.PI},e:function(){return Math.E},ans:function(){return ans},m:function(){return mem}};
+
+  function tokenize(s){
+    s=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/∛/g,'cbrt');
+    var t=[],m;
+    while(true){
+      s=s.replace(/^\s+/,'');if(!s)break;
+      if(m=/^(\d+\.?\d*|\.\d+)/.exec(s))t.push({k:'n',v:parseFloat(m[0])});
+      else if(m=/^[a-z]+/i.exec(s))t.push({k:'i',v:m[0].toLowerCase()});
+      else if(m=/^[-+*\/^()!%]/.exec(s))t.push({k:'o',v:m[0]});
+      else throw new Error('알 수 없는 문자예요: '+s[0]);
+      s=s.slice(m[0].length);
+    }
+    return t;
+  }
+
+  function calc(src){
+    var t=tokenize(src),p=0;
+    if(!t.length)return null;
+    function pk(){return t[p]}
+    function nx(){return t[p++]}
+    function isOp(x,v){return x&&x.k==='o'&&x.v===v}
+    function isStart(x){return x&&(x.k==='n'||x.k==='i'||isOp(x,'('))}
+    function expr(){
+      var v=term();
+      while(isOp(pk(),'+')||isOp(pk(),'-')){var o=nx().v,r=term();v=o==='+'?v+r:v-r}
+      return v;
+    }
+    function term(){
+      var v=unary();
+      for(;;){
+        var x=pk();
+        if(isOp(x,'*')||isOp(x,'/')){
+          nx();var r=unary();
+          if(x.v==='/'){if(r===0)throw new Error('0으로 나눌 수 없어요');v/=r}else v*=r;
+        }else if(isStart(x)){v*=unary()}
+        else break;
+      }
+      return v;
+    }
+    function unary(){
+      var x=pk();
+      if(isOp(x,'-')||isOp(x,'+')){nx();var v=unary();return x.v==='-'?-v:v}
+      return power();
+    }
+    function power(){
+      var b=post();
+      if(isOp(pk(),'^')){nx();return Math.pow(b,unary())}
+      return b;
+    }
+    function post(){
+      var v=prim();
+      for(;;){
+        if(isOp(pk(),'!')){nx();v=fact(v)}
+        else if(isOp(pk(),'%')){nx();v/=100}
+        else break;
+      }
+      return v;
+    }
+    function prim(){
+      var x=nx();
+      if(!x)throw new Error('식이 완성되지 않았어요');
+      if(x.k==='n')return x.v;
+      if(isOp(x,'(')){
+        var v=expr(),c=pk();
+        if(isOp(c,')'))nx();else if(c)throw new Error('괄호를 확인해 주세요');
+        return v;
+      }
+      if(x.k==='i'){
+        if(C[x.v])return C[x.v]();
+        var f=F[x.v];
+        if(!f)throw new Error('알 수 없는 함수예요: '+x.v);
+        return f(isOp(pk(),'(')?prim():post());
+      }
+      throw new Error('식을 확인해 주세요');
+    }
+    var v=expr();
+    if(p<t.length)throw new Error('식을 확인해 주세요');
+    return v;
+  }
+
+  function fmt(x){
+    if(x===0)return '0';
+    x=parseFloat(x.toPrecision(12));
+    var a=Math.abs(x);
+    if(a>=1e12||a<1e-6){
+      var parts=x.toExponential().split('e');
+      return parts[0]+'×10^'+parseInt(parts[1],10);
+    }
+    return String(x);
+  }
+
+  /* ---------- 입력 ---------- */
+  function setEnd(){var n=inp.value.length;inp.setSelectionRange(n,n)}
+  function ins(t,fresh){
+    if(done){
+      inp.value=(!fresh&&/^[\^!%+\-×÷]/.test(t))?'Ans':'';
+      done=false;setEnd();
+    }
+    var s=inp.selectionStart==null?inp.value.length:inp.selectionStart,e=inp.selectionEnd==null?s:inp.selectionEnd;
+    inp.setRangeText(t,s,e,'end');
+    preview();
+  }
+  function backspace(){
+    if(done){done=false}
+    var s=inp.selectionStart,e=inp.selectionEnd;
+    if(s!==e){inp.setRangeText('',s,e,'end')}
+    else if(s>0){
+      var before=inp.value.slice(0,s),m=/(a?(sin|cos|tan)h?\(|ln\(|log\(|abs\(|[√∛]\(|Ans|×10\^)$/.exec(before);
+      var n=m?m[0].length:1;
+      inp.setRangeText('',s-n,s,'end');
+    }
+    preview();
+  }
+  function clearAll(){inp.value='';done=false;preview();inp.focus()}
+
+  function preview(){
+    if(done)return;
+    res.className='';
+    var s=inp.value.trim();
+    if(!s){res.textContent='0';return}
+    try{var v=calc(s);res.textContent=isFinite(v)?fmt(v):''}catch(err){res.textContent=''}
+  }
+  function equals(){
+    var s=inp.value.trim();if(!s)return;
+    try{
+      var v=calc(s);
+      if(typeof v!=='number'||!isFinite(v))throw new Error('정의되지 않은 계산이에요');
+      ans=v;var out=fmt(v);
+      res.textContent=out;res.className='final';
+      hist.unshift({e:s,r:out});hist=hist.slice(0,30);
+      renderHist();saveHist();done=true;
+    }catch(err){res.textContent=err.message;res.className='err'}
+  }
+  function curValue(){try{var v=calc(inp.value);if(isFinite(v))return v}catch(e){}return done?ans:0}
+  function updMem(){document.getElementById('mind').textContent=mem!==0?'M':''}
+
+  function act(i){
+    switch(i){
+      case '@2nd':second=!second;renderK();break;
+      case '@ac':clearAll();break;
+      case '@bk':backspace();break;
+      case '@eq':equals();break;
+      case '@mc':mem=0;updMem();break;
+      case '@mr':ins('M');break;
+      case '@mp':mem+=curValue();updMem();break;
+      case '@mm':mem-=curValue();updMem();break;
+      default:ins(i);
+    }
+    inp.focus({preventScroll:true});
+  }
+
+  /* ---------- 기록 ---------- */
+  function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+  function renderHist(){
+    hl.innerHTML=hist.length?hist.map(function(h,n){
+      return '<li><button data-h="e'+n+'" title="수식 불러오기">'+esc(h.e)+'</button><button class="hr" data-h="r'+n+'" title="결과를 수식에 넣기">= '+esc(h.r)+'</button></li>';
+    }).join(''):'<li class="empty">계산 결과가 여기에 쌓여요.</li>';
+  }
+  function saveHist(){try{localStorage.setItem('sc-hist',JSON.stringify(hist))}catch(e){}}
+  function loadHist(){try{var h=JSON.parse(localStorage.getItem('sc-hist')||'[]');if(Array.isArray(h))hist=h.slice(0,30)}catch(e){}}
+
+  hl.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-h]');if(!b)return;
+    var n=parseInt(b.dataset.h.slice(1),10),h=hist[n];if(!h)return;
+    if(b.dataset.h[0]==='e'){inp.value=h.e;done=false;setEnd();preview()}
+    else ins(h.r,true);
+    inp.focus({preventScroll:true});
+  });
+  document.getElementById('hclear').addEventListener('click',function(){hist=[];renderHist();saveHist()});
+
+  /* ---------- 이벤트 ---------- */
+  document.addEventListener('mousedown',function(e){if(e.target.closest('button'))e.preventDefault()});
+  document.addEventListener('click',function(e){var b=e.target.closest('button[data-i]');if(b)act(b.dataset.i)});
+  inp.addEventListener('input',function(){done=false;preview()});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Enter'||e.key==='='){e.preventDefault();equals();return}
+    if(e.key==='Escape'){clearAll();return}
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(done&&e.key.length===1){
+      inp.value=/[-+*\/^!%]/.test(e.key)?'Ans':'';done=false;setEnd();
+    }
+    if(document.activeElement!==inp&&(e.key.length===1||e.key==='Backspace'))inp.focus();
+  });
+  document.getElementById('mode').addEventListener('click',function(){
+    mode=mode==='DEG'?'RAD':mode==='RAD'?'GRAD':'DEG';
+    this.textContent=mode;
+    if(done){done=false}
+    preview();
+  });
+  document.getElementById('theme').addEventListener('click',function(){
+    var r=document.documentElement,cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    var nxt=cur==='dark'?'light':'dark';r.dataset.theme=nxt;
+    try{localStorage.setItem('sc-theme',nxt)}catch(e){}
+  });
+  try{var th=localStorage.getItem('sc-theme');if(th)document.documentElement.dataset.theme=th}catch(e){}
+
+  loadHist();renderHist();renderK();updMem();preview();
+  inp.focus({preventScroll:true});
+})();
+</script>
+</body>
+</html>
