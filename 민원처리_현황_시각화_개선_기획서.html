@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>민원처리 현황 시각화 개선 기획서(초안)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f5f7;--paper:#ffffff;--ink:#1d2433;--muted:#5d6678;--line:#dfe3ea;--accent:#1f4e8c;
+  --tag-bg:#fff1cf;--tag-ink:#7a4b00;--tag-line:#f0cf84;--note-bg:#eaf1fb;
+  --serif:'Noto Serif KR',Georgia,'Batang',serif;--sans:'Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151b;--paper:#1a1f28;--ink:#e8ebf1;--muted:#9aa3b5;--line:#2c3340;--accent:#8db6ee;
+    --tag-bg:#3a2f12;--tag-ink:#f5d58b;--tag-line:#6b5420;--note-bg:#1d2a3d;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12151b;--paper:#1a1f28;--ink:#e8ebf1;--muted:#9aa3b5;--line:#2c3340;--accent:#8db6ee;
+  --tag-bg:#3a2f12;--tag-ink:#f5d58b;--tag-line:#6b5420;--note-bg:#1d2a3d;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 var(--sans);word-break:keep-all}
+.wrap{max-width:820px;margin:0 auto;padding:32px 16px 64px}
+.theme{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-size:16px}
+.theme:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.doc{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:48px 44px 40px}
+.head{border-bottom:2px solid var(--ink);padding-bottom:20px;margin-bottom:24px}
+h1{font:700 30px/1.35 var(--serif);margin:0 0 12px;letter-spacing:-.01em}
+.note{margin:0;background:var(--note-bg);border-radius:8px;padding:10px 14px;font-size:14px;color:var(--muted);line-height:1.7}
+.toc{margin:0 0 8px;padding:14px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.toc a{color:var(--muted);text-decoration:none}
+.toc a:hover{color:var(--accent);text-decoration:underline}
+section{padding:26px 0 6px;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+h2{font:700 21px/1.4 var(--serif);margin:0 0 12px;display:flex;gap:12px;align-items:baseline}
+h2 .n{color:var(--accent);font-family:var(--sans);font-weight:700;min-width:1.2em}
+h3{font-size:15px;font-weight:700;margin:20px 0 6px;color:var(--ink)}
+ul,ol{margin:0 0 14px;padding-left:1.3em}
+li{margin:4px 0}
+li::marker{color:var(--muted)}
+ul ul{margin:4px 0 4px}
+.tag{display:inline-block;background:var(--tag-bg);color:var(--tag-ink);border:1px solid var(--tag-line);border-radius:6px;padding:0 8px;font-size:13px;font-weight:700;line-height:1.7;white-space:nowrap}
+.lbl{font-weight:500}
+@media (max-width:640px){
+  .doc{padding:28px 20px 24px;border-radius:10px}
+  h1{font-size:24px}
+  h2{font-size:19px}
+}
+@media print{
+  body{background:#fff;color:#000}
+  .theme,.toc{display:none}
+  .doc{border:0;padding:0}
+  .wrap{padding:0}
+  section{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<button class="theme" id="theme" aria-label="테마 바꾸기" title="테마 바꾸기">◐</button>
+<main class="wrap">
+<article class="doc">
+  <header class="head">
+    <h1>민원처리 현황 시각화 개선 기획서(초안)</h1>
+    <p class="note">[교육용 합성자료] 기획 메모에 기재된 내용만 반영했으며, 메모에 없는 내용은 “추가 확인 필요”로 표시함.</p>
+  </header>
+
+  <nav class="toc" aria-label="목차">
+    <a href="#s1">1. 추진 배경</a><a href="#s2">2. 현황 및 문제점</a><a href="#s3">3. 추진 목표</a><a href="#s4">4. 주요 추진과제</a>
+    <a href="#s5">5. 실행 절차</a><a href="#s6">6. 기대효과</a><a href="#s7">7. 위험요인 및 대응방안</a><a href="#s8">8. 추가 확인사항</a>
+  </nav>
+
+  <section id="s1">
+    <h2><span class="n">1</span>추진 배경</h2>
+    <ul>
+      <li>부서별 민원 처리 현황을 월말마다 수작업으로 취합하고 있음.</li>
+      <li>추진 필요성을 뒷받침할 구체적 근거(민원 건수, 취합 소요 시간 등): <span class="tag">추가 확인 필요</span></li>
+    </ul>
+  </section>
+
+  <section id="s2">
+    <h2><span class="n">2</span>현황 및 문제점</h2>
+    <h3>현황</h3>
+    <ul>
+      <li>여러 파일에서 수치를 복사하여 보고자료를 작성하고 있음.</li>
+    </ul>
+    <h3>문제점</h3>
+    <ul>
+      <li>부서별 집계 기준이 조금씩 달라 재확인이 반복됨.</li>
+      <li>긴급 민원과 장기 미처리 건을 한눈에 파악하기 어려움.</li>
+    </ul>
+    <h3>보완 필요 사항</h3>
+    <ul>
+      <li>취합 대상 부서 수, 파일 형식, 취합 소요 시간: <span class="tag">추가 확인 필요</span></li>
+    </ul>
+  </section>
+
+  <section id="s3">
+    <h2><span class="n">3</span>추진 목표</h2>
+    <ul>
+      <li>사업명에 따른 목표: 민원 처리 현황 시각화 개선</li>
+      <li>세부 목표 및 정량 목표: <span class="tag">추가 확인 필요</span></li>
+    </ul>
+  </section>
+
+  <section id="s4">
+    <h2><span class="n">4</span>주요 추진과제</h2>
+    <ol>
+      <li>공통 입력 양식 사용</li>
+      <li>기본 KPI 자동 계산</li>
+      <li>부서·상태·긴급도 필터 제공</li>
+      <li>월별 추이 차트 제공</li>
+    </ol>
+    <h3>보완 필요 사항</h3>
+    <ul>
+      <li>KPI 세부 항목: <span class="tag">추가 확인 필요</span></li>
+      <li>긴급도 구분 기준 및 장기 미처리 판단 기준: <span class="tag">추가 확인 필요</span></li>
+    </ul>
+    <h3>제약 조건</h3>
+    <ul>
+      <li>실제 개인정보는 대시보드에 표시하지 않음.</li>
+      <li>기존 시스템 변경은 별도 검토가 필요함.</li>
+    </ul>
+  </section>
+
+  <section id="s5">
+    <h2><span class="n">5</span>실행 절차</h2>
+    <ul>
+      <li>단계별 절차: <span class="tag">추가 확인 필요</span></li>
+      <li>구축 일정: <span class="tag">추가 확인 필요</span></li>
+      <li>예산: <span class="tag">추가 확인 필요</span></li>
+      <li>담당 부서: <span class="tag">추가 확인 필요</span></li>
+      <li>운영 책임자: <span class="tag">추가 확인 필요</span></li>
+    </ul>
+  </section>
+
+  <section id="s6">
+    <h2><span class="n">6</span>기대효과</h2>
+    <ul>
+      <li>메모에 기대효과가 명시되어 있지 않음: <span class="tag">추가 확인 필요</span></li>
+      <li>정량적 성과수치: <span class="tag">추가 확인 필요</span></li>
+    </ul>
+  </section>
+
+  <section id="s7">
+    <h2><span class="n">7</span>위험요인 및 대응방안</h2>
+    <ul>
+      <li>메모에 명시된 제약 사항
+        <ul>
+          <li>개인정보: 실제 개인정보는 대시보드에 표시하지 않음.</li>
+          <li>기존 시스템: 변경이 필요할 경우 별도 검토를 진행함.</li>
+        </ul>
+      </li>
+      <li>그 외 위험요인 및 대응방안: <span class="tag">추가 확인 필요</span></li>
+    </ul>
+  </section>
+
+  <section id="s8">
+    <h2><span class="n">8</span>추가 확인사항</h2>
+    <ul>
+      <li>구축 일정</li>
+      <li>예산</li>
+      <li>담당 부서</li>
+      <li>운영 책임자</li>
+      <li>현황 관련 정량 자료(취합 대상 부서 수, 민원 건수, 취합 소요 시간 등)</li>
+      <li>KPI 세부 항목 및 부서별 집계 기준</li>
+      <li>긴급도 구분 기준 및 장기 미처리 판단 기준</li>
+      <li>단계별 실행 절차</li>
+      <li>기대효과 및 성과 지표</li>
+      <li>위험요인 및 대응방안</li>
+    </ul>
+  </section>
+</article>
+</main>
+<script>
+(function(){
+  var r=document.documentElement;
+  try{var t=localStorage.getItem('doc-theme');if(t)r.dataset.theme=t}catch(e){}
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    var n=cur==='dark'?'light':'dark';r.dataset.theme=n;
+    try{localStorage.setItem('doc-theme',n)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
